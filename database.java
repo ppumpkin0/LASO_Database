@@ -26,12 +26,14 @@ public class database {
             CREATE TABLE IF NOT EXISTS members(
                 studentid INT PRIMARY KEY AUTO_INCREMENT, name VARCHAR(50) NOT NULL, email VARCHAR(50) NOT NULL, phoneNumber VARCHAR(15) NOT NULL);
             CREATE TABLE IF NOT EXISTS events(
-                eventid INT PRIMARY KEY AUTO_INCREMENT, eventName VARCHAR(50) NOT NULL, eventDate DATE NOT NULL, eventLocation VARCHAR(100) NOT NULL, budget DECIMAL(10, 2) NOT NULL, description TEXT);
+                eventid INT PRIMARY KEY AUTO_INCREMENT, eventName VARCHAR(50) NOT NULL, eventDate DATE NOT NULL, eventLocation VARCHAR(100) NOT NULL, budget DECIMAL(10, 2) NOT NULL, description TEXT, supplies TEXT);
             CREATE TABLE IF NOT EXISTS attendance(
                 attendanceid INT PRIMARY KEY AUTO_INCREMENT, studentid INT NOT NULL, eventid
     INT NOT NULL, FOREIGN KEY (studentid) REFERENCES members(studentid), FOREIGN KEY (eventid) REFERENCES events(eventid));
             CREATE TABLE IF NOT EXISTS officers(
                 officerid INT PRIMARY KEY AUTO_INCREMENT, FOREIGN KEY (studentid) REFERENCES members(studentid), name VARCHAR(50) NOT NULL, email VARCHAR(50) NOT NULL, position VARCHAR(50) NOT NULL, phoneNumber VARCHAR(15) NOT NULL);
+            CREATE TABLE IF NOT EXISTS fundraisers(
+                fundraiserid INT PRIMARY KEY AUTO_INCREMENT, eventid INT NOT NULL, FOREIGN KEY (eventid) REFERENCES events(eventid), name VARCHAR(50) NOT NULL, description TEXT, supplies TEXT, goal DECIMAL(10, 2) NOT NULL, raised DECIMAL(10, 2) NOT NULL, date DATE NOT NULL, soldItems TEXT);
             """;;
             statement.executeUpdate(sql);
         } catch (SQLException e) {
@@ -67,9 +69,9 @@ public class database {
             e.printStackTrace();
         }
     }
-        public void insertEvent(String eventId,String eventName, String eventDate, String eventLocation, double budget, String description) {
+        public void insertEvent(String eventId,String eventName, String eventDate, String eventLocation, double budget, String description, String supplies) {
         try {
-            String sql = "INSERT INTO events (eventid, eventName, eventDate, eventLocation, budget, description) VALUES (?, ?, ?, ?, ?, ?)";
+            String sql = "INSERT INTO events (eventid, eventName, eventDate, eventLocation, budget, description, supplies) VALUES (?, ?, ?, ?, ?, ?, ?)";
             PreparedStatement preparedStatement = connection.prepareStatement(sql);
             preparedStatement.setString(1, eventId);
             preparedStatement.setString(2, eventName);
@@ -77,11 +79,75 @@ public class database {
             preparedStatement.setString(4, eventLocation);
             preparedStatement.setDouble(5, budget);
             preparedStatement.setString(6, description);
+            preparedStatement.setString(7, supplies);
             preparedStatement.executeUpdate();
         } catch (SQLException e) {
             e.printStackTrace();
         }
     }
+    public void insertFundraiser(String fundraiserId, String eventId, String name, String description, String supplies, double goal, double raised, String date, String soldItems) {
+        try {
+            String sql = "INSERT INTO fundraisers (fundraiserid, eventid, name, description, supplies, goal, raised, date, soldItems) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
+            PreparedStatement preparedStatement = connection.prepareStatement(sql);
+            preparedStatement.setString(1, fundraiserId);
+            preparedStatement.setString(2, eventId);
+            preparedStatement.setString(3, name);
+            preparedStatement.setString(4, description);
+            preparedStatement.setString(5, supplies);
+            preparedStatement.setDouble(6, goal);
+            preparedStatement.setDouble(7, raised);
+            preparedStatement.setString(8, date);
+            preparedStatement.setString(9, soldItems);
+            preparedStatement.executeUpdate();
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+    }
+
+    public void deleteMember(String studentid) {
+        try {
+            String sql = "DELETE FROM members WHERE studentid = ?";
+            PreparedStatement preparedStatement = connection.prepareStatement(sql);
+            preparedStatement.setString(1, studentid);
+            preparedStatement.executeUpdate();
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+    }
+
+    public void deleteOfficer(String officerId) {
+        try {
+            String sql = "DELETE FROM officers WHERE officerid = ?";
+            PreparedStatement preparedStatement = connection.prepareStatement(sql);
+            preparedStatement.setString(1, officerId);
+            preparedStatement.executeUpdate();
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+    }
+
+    public void deleteEvent(String eventId) {
+        try {
+            String sql = "DELETE FROM events WHERE eventid = ?";
+            PreparedStatement preparedStatement = connection.prepareStatement(sql);
+            preparedStatement.setString(1, eventId);
+            preparedStatement.executeUpdate();
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+    }
+
+    public void deleteFundraiser(String fundraiserId) {
+        try {
+            String sql = "DELETE FROM fundraisers WHERE fundraiserid = ?";
+            PreparedStatement preparedStatement = connection.prepareStatement(sql);
+            preparedStatement.setString(1, fundraiserId);
+            preparedStatement.executeUpdate();
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+    }
+
     public List<Map<String, String>> getMembers() {
         List<Map<String, String>> members = new ArrayList<>();
         try {
