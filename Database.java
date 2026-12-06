@@ -155,6 +155,53 @@ public class Database implements AutoCloseable {
         }
     }
 
+    public enum RegistrationStatus { REGISTERED, STUDENT_EXISTS, EMAIL_IN_USE }
+
+    public record Registration(RegistrationStatus status, String memberName) {}
+
+    public Registration registerAndCheckIn(int studentId, String name, String email,
+                                           String phoneNumber, int eventId) throws SQLException {
+        connection.setAutoCommit(false);
+        try {
+            try {
+                insertMember(Integer.toString(studentId), name, email, phoneNumber);
+                insertAttendance(studentId, eventId);
+                connection.commit();
+                return new Registration(RegistrationStatus.REGISTERED, name);
+            } catch (SQLException failure) {
+                try {
+                    connection.rollback();
+                } catch (SQLException rollbackFailure) {
+                    failure.addSuppressed(rollbackFailure);
+                    try {
+                        connection.close();
+                    } catch (SQLException closeFailure) {
+                        failure.addSuppressed(closeFailure);
+                    }
+                    throw failure;
+                }
+                if (failure.getErrorCode() != 1062) { // MySQL duplicate key
+                    throw failure;
+                }
+            }
+        } finally {
+            if (!connection.isClosed()) {
+                connection.setAutoCommit(true);
+            }
+        }
+
+        try (PreparedStatement statement = connection.prepareStatement(
+                "SELECT name FROM members WHERE studentid = ?")) {
+            statement.setInt(1, studentId);
+            try (ResultSet result = statement.executeQuery()) {
+                if (result.next()) {
+                    return new Registration(RegistrationStatus.STUDENT_EXISTS, result.getString("name"));
+                }
+            }
+        }
+        return new Registration(RegistrationStatus.EMAIL_IN_USE, null);
+    }
+
 
     //update 
  
