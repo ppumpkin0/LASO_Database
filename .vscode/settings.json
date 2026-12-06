@@ -1,6 +1,5 @@
 {
     "java.project.referencedLibraries": [
-        "lib/**/*.jar",
-        "/Users/anidavis/Downloads/mysql-connector-j-26.10.0/mysql-connector-j-26.10.0.jar"
+        "lib/**/*.jar"
     ]
 }
