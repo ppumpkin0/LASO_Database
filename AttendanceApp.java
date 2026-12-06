@@ -6,6 +6,7 @@ import java.awt.GridLayout;
 import java.math.BigDecimal;
 import java.sql.SQLException;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -106,9 +107,16 @@ public final class AttendanceApp {
         private DemoAttendance() {
             checkIns.put(1, new HashSet<>(Set.of(1, 2)));
             demoEvents.put(1, new LasoEvent(1, "General Body Meeting", LocalDate.of(2026, 12, 2),
-                    "Student Center", new BigDecimal("40.00"), "General body meeting", "Sign-in sheets"));
+                    "Student Center", new BigDecimal("40.00"), "General body meeting", "Sign-in sheets",
+                    "Meeting", "Community & Connection", LocalTime.of(17, 30), LocalTime.of(19, 0), 35));
             demoEvents.put(2, new LasoEvent(2, "Community Service Meetup", LocalDate.of(2026, 12, 8),
-                    "Campus Commons", new BigDecimal("0.00"), "", ""));
+                    "Campus Commons", new BigDecimal("0.00"), "Campus clean-up and service projects", "Gloves, bags",
+                    "Community Service", "Cleaner Campus", LocalTime.of(9, 0), LocalTime.of(12, 0), 24));
+            demoEvents.put(3, new LasoEvent(3, "Winter Fundraiser", LocalDate.of(2026, 12, 12),
+                    "Student Union", new BigDecimal("125.00"), "Seasonal fundraiser for local partners",
+                    "Tablecloths, donation box", "Fundraiser", "Warmth & Giving",
+                    LocalTime.of(14, 0), LocalTime.of(17, 30), 60));
+            nextEventId = 4;
         }
 
         @Override public synchronized List<LasoEvent> events() {
@@ -155,10 +163,16 @@ public final class AttendanceApp {
     private static final Comparator<LasoEvent> EVENT_ORDER = Comparator.comparing(LasoEvent::date)
             .thenComparingInt(LasoEvent::id);
     private final AttendanceSource source;
+    private final boolean demo;
     private final JComboBox<LasoEvent> events = new JComboBox<>();
     private final JComboBox<Member> members = new JComboBox<>();
     private final DefaultListModel<String> attendeeNames = new DefaultListModel<>();
     private final JLabel status = new JLabel();
+    private final JLabel eventTypeDetail = new JLabel();
+    private final JLabel themeDetail = new JLabel();
+    private final JLabel startTimeDetail = new JLabel();
+    private final JLabel endTimeDetail = new JLabel();
+    private final JLabel expectedAttendanceDetail = new JLabel();
     private final JButton refresh = new JButton("Refresh");
     private final JButton manageEvents = new JButton("Manage events…");
     private final JButton checkIn = new JButton("Check in");
@@ -168,6 +182,7 @@ public final class AttendanceApp {
 
     private AttendanceApp(AttendanceSource source, boolean demo) {
         this.source = source;
+        this.demo = demo;
         JFrame frame = new JFrame(demo ? "LASO Event Attendance (Demo)" : "LASO Event Attendance");
         frame.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
         JPanel content = new JPanel(new BorderLayout(0, 12));
@@ -203,12 +218,25 @@ public final class AttendanceApp {
         attendeeList.getAccessibleContext().setAccessibleName("Attendees");
         JScrollPane attendeePane = new JScrollPane(attendeeList);
         attendeePane.setBorder(BorderFactory.createTitledBorder("Attendees"));
-        content.add(attendeePane, BorderLayout.CENTER);
+        JPanel eventArea = new JPanel(new BorderLayout(0, 10));
+        if (demo) {
+            JPanel details = new JPanel(new GridLayout(0, 4, 8, 4));
+            details.setBorder(BorderFactory.createTitledBorder("Selected event details"));
+            addDetail(details, "Event type", eventTypeDetail);
+            addDetail(details, "Theme", themeDetail);
+            addDetail(details, "Start", startTimeDetail);
+            addDetail(details, "End", endTimeDetail);
+            addDetail(details, "Expected attendance", expectedAttendanceDetail);
+            eventArea.add(details, BorderLayout.NORTH);
+        }
+        eventArea.add(attendeePane, BorderLayout.CENTER);
+        content.add(eventArea, BorderLayout.CENTER);
 
         JPanel footer = new JPanel(new FlowLayout(FlowLayout.LEADING, 0, 0));
         footer.add(status);
         content.add(footer, BorderLayout.SOUTH);
         events.addActionListener(event -> {
+            updateEventDetails((LasoEvent) events.getSelectedItem());
             if (!busy) {
                 loadAttendees("");
             }
@@ -279,7 +307,8 @@ public final class AttendanceApp {
         for (int index = 0; index < events.getItemCount(); index++) {
             available.add(events.getItemAt(index));
         }
-        var editor = new EventEditor(owner, available, (LasoEvent) events.getSelectedItem(), source::saveEvent);
+        var editor = new EventEditor(owner, available, (LasoEvent) events.getSelectedItem(),
+                source::saveEvent, demo);
         editor.setVisible(true);
         LasoEvent saved = editor.savedEvent();
         if (saved == null) {
@@ -293,6 +322,20 @@ public final class AttendanceApp {
         events.setModel(model);
         updateControls();
         loadAttendees("Event saved.");
+    }
+
+    private static void addDetail(JPanel panel, String labelText, JLabel value) {
+        panel.add(new JLabel(labelText + ":"));
+        panel.add(value);
+    }
+
+    private void updateEventDetails(LasoEvent event) {
+        eventTypeDetail.setText(event == null || event.eventType().isBlank() ? "Not specified" : event.eventType());
+        themeDetail.setText(event == null || event.theme().isBlank() ? "Not specified" : event.theme());
+        startTimeDetail.setText(event == null || event.startTime() == null ? "Not specified" : event.startTime().toString());
+        endTimeDetail.setText(event == null || event.endTime() == null ? "Not specified" : event.endTime().toString());
+        expectedAttendanceDetail.setText(event == null || event.expectedAttendance() == null
+                ? "Not specified" : event.expectedAttendance().toString());
     }
 
     private void checkInSelectedMember() {

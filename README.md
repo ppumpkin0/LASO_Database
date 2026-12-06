@@ -7,11 +7,11 @@ javac -encoding UTF-8 -d out Database.java LasoEvent.java EventEditor.java Atten
 java -cp out AttendanceApp --demo
 ```
 
-The demo includes one event with two attendees and another with zero. Choose an event to see its attendee list and count. Select a member and click **Check in**. Select the same member again to try the duplicate check. Demo check-ins reset when you reopen the app.
+The demo includes three representative events with two attendees on one event and none on another. Choose an event to see its type, theme, schedule, expected attendance, and attendee list/count. Select a member and click **Check in**. Select the same member again to try the duplicate check. Demo check-ins reset when you reopen the app.
 
 For a first-time attendee, select the event and click **Register & Check In**. Enter their TU student ID, name, email, and phone number. An existing student ID selects that member so you can use **Check in**. An email already used by another member can be corrected in the form.
 
-Open **Manage events** to edit an existing event or click **New event**. Enter a name, date, location, and budget. Description and supplies are optional. **Save & open attendance** selects the saved event for check-in. Demo events reset when you reopen the app.
+Open **Manage events** to edit an existing event or click **New event**. Enter a name, date, location, and budget; type, theme, description, supplies, and expected attendance are optional. Enter start and end times together in 24-hour `HH:mm` format; the end time must be later. **Save & open attendance** selects the saved event for check-in. Demo events reset when you reopen the app. These additional event details are demo-only and are not stored in MySQL.
 
 ## Use the team database
 
