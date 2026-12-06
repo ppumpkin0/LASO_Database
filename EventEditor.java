@@ -5,6 +5,7 @@ import java.awt.GridBagLayout;
 import java.awt.Insets;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.time.format.DateTimeParseException;
 import java.sql.SQLException;
 import java.util.List;
@@ -24,17 +25,24 @@ final class EventEditor extends JDialog {
     private final JTextField date = new JTextField(28);
     private final JTextField location = new JTextField(28);
     private final JTextField budget = new JTextField(28);
+    private final JTextField eventType = new JTextField(28);
+    private final JTextField theme = new JTextField(28);
+    private final JTextField startTime = new JTextField(28);
+    private final JTextField endTime = new JTextField(28);
+    private final JTextField expectedAttendance = new JTextField(28);
     private final JTextArea description = new JTextArea(3, 28);
     private final JTextArea supplies = new JTextArea(3, 28);
     private final JLabel feedback = new JLabel(" ");
     private final JButton cancel = new JButton("Cancel");
     private final JButton save = new JButton("Save & open attendance");
     private final Saver saver;
+    private final boolean demo;
     private LasoEvent savedEvent;
 
-    EventEditor(JFrame owner, List<LasoEvent> events, LasoEvent selected, Saver saver) {
+    EventEditor(JFrame owner, List<LasoEvent> events, LasoEvent selected, Saver saver, boolean demo) {
         super(owner, "Manage Events", true);
         this.saver = saver;
+        this.demo = demo;
         eventPicker = new JComboBox<>(events.toArray(LasoEvent[]::new));
         eventPicker.setSelectedItem(selected);
         JLabel pickerLabel = new JLabel("Edit event");
@@ -51,6 +59,13 @@ final class EventEditor extends JDialog {
         addField(form, 3, "Budget (USD)", budget, budget);
         addField(form, 4, "Description (optional)", description, scrollPane(description));
         addField(form, 5, "Supplies (optional)", supplies, scrollPane(supplies));
+        if (demo) {
+            addField(form, 6, "Event type (optional)", eventType, eventType);
+            addField(form, 7, "Theme (optional)", theme, theme);
+            addField(form, 8, "Start time (24-hour, HH:mm)", startTime, startTime);
+            addField(form, 9, "End time (24-hour, HH:mm)", endTime, endTime);
+            addField(form, 10, "Expected attendance (optional)", expectedAttendance, expectedAttendance);
+        }
 
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.TRAILING, 8, 0));
         buttons.add(cancel);
@@ -92,6 +107,12 @@ final class EventEditor extends JDialog {
         date.setText(event == null ? "" : event.date().toString());
         location.setText(event == null ? "" : event.location());
         budget.setText(event == null ? "0.00" : event.budget().toPlainString());
+        eventType.setText(event == null ? "" : event.eventType());
+        theme.setText(event == null ? "" : event.theme());
+        startTime.setText(event == null || event.startTime() == null ? "" : event.startTime().toString());
+        endTime.setText(event == null || event.endTime() == null ? "" : event.endTime().toString());
+        expectedAttendance.setText(event == null || event.expectedAttendance() == null
+                ? "" : event.expectedAttendance().toString());
         description.setText(event == null ? "" : event.description());
         supplies.setText(event == null ? "" : event.supplies());
     }
@@ -140,9 +161,54 @@ final class EventEditor extends JDialog {
             showFeedback("Enter a budget from 0.00 to 99999999.99.", budget);
             return;
         }
+        LocalTime parsedStart = null;
+        LocalTime parsedEnd = null;
+        String eventTypeValue = "";
+        String themeValue = "";
+        Integer attendance = null;
+        if (demo) {
+            String startText = startTime.getText().strip();
+            String endText = endTime.getText().strip();
+            if (startText.isEmpty() != endText.isEmpty()) {
+                showFeedback("Enter both start and end times, or leave both blank.",
+                        startText.isEmpty() ? startTime : endTime);
+                return;
+            }
+            if (!startText.isEmpty()) {
+                if (!startText.matches("(?:[01][0-9]|2[0-3]):[0-5][0-9]")) {
+                    showFeedback("Enter a valid start time in 24-hour HH:mm format.", startTime);
+                    return;
+                }
+                if (!endText.matches("(?:[01][0-9]|2[0-3]):[0-5][0-9]")) {
+                    showFeedback("Enter a valid end time in 24-hour HH:mm format.", endTime);
+                    return;
+                }
+                parsedStart = LocalTime.parse(startText);
+                parsedEnd = LocalTime.parse(endText);
+                if (!parsedEnd.isAfter(parsedStart)) {
+                    showFeedback("The end time must be later than the start time.", endTime);
+                    return;
+                }
+            }
+            String attendanceText = expectedAttendance.getText().strip();
+            if (!attendanceText.isEmpty()) {
+                try {
+                    attendance = Integer.valueOf(attendanceText);
+                    if (attendance < 0) {
+                        throw new NumberFormatException();
+                    }
+                } catch (NumberFormatException invalidAttendance) {
+                    showFeedback("Enter expected attendance as a non-negative whole number.", expectedAttendance);
+                    return;
+                }
+            }
+            eventTypeValue = eventType.getText().strip();
+            themeValue = theme.getText().strip();
+        }
         LasoEvent selected = (LasoEvent) eventPicker.getSelectedItem();
         saveEvent(new LasoEvent(selected == null ? 0 : selected.id(), eventName, eventDate, eventLocation,
-                new BigDecimal(amount).setScale(2), description.getText().strip(), supplies.getText().strip()));
+                new BigDecimal(amount).setScale(2), description.getText().strip(), supplies.getText().strip(),
+                eventTypeValue, themeValue, parsedStart, parsedEnd, attendance));
     }
 
     private void saveEvent(LasoEvent draft) {
@@ -173,7 +239,8 @@ final class EventEditor extends JDialog {
         for (var control : List.of(eventPicker, newEvent, save, cancel)) {
             control.setEnabled(!saving);
         }
-        for (var field : List.of(name, date, location, budget, description, supplies)) {
+        for (var field : List.of(name, date, location, budget, eventType, theme, startTime, endTime,
+                expectedAttendance, description, supplies)) {
             field.setEditable(!saving);
         }
         setDefaultCloseOperation(saving ? DO_NOTHING_ON_CLOSE : DISPOSE_ON_CLOSE);
