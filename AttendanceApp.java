@@ -177,6 +177,7 @@ public final class AttendanceApp {
     private final JLabel expectedAttendanceDetail = new JLabel();
     private final JButton refresh = new JButton("Refresh");
     private final JButton manageEvents = new JButton("Manage events…");
+    private final JButton manageRecords = new JButton("Manage LASO…");
     private final JButton checkIn = new JButton("Check in");
     private final JButton register = new JButton("Register & Check In…");
     private SwingWorker<List<String>, Void> attendeesTask;
@@ -232,6 +233,9 @@ public final class AttendanceApp {
         JPanel eventActions = new JPanel(new FlowLayout(FlowLayout.TRAILING, 6, 0));
         eventActions.add(refresh);
         eventActions.add(manageEvents);
+        if (!demo) {
+            eventActions.add(manageRecords);
+        }
         controls.add(eventActions, BorderLayout.EAST);
         JLabel memberLabel = new JLabel("Member");
         memberLabel.setLabelFor(members);
@@ -280,6 +284,7 @@ public final class AttendanceApp {
         members.addActionListener(event -> updateControls());
         refresh.addActionListener(event -> loadEvents());
         manageEvents.addActionListener(event -> openEventEditor(frame));
+        manageRecords.addActionListener(event -> new ManagementDialog(frame).setVisible(true));
         checkIn.addActionListener(event -> checkInSelectedMember());
         register.addActionListener(event -> {
             LasoEvent selected = (LasoEvent) events.getSelectedItem();
@@ -417,6 +422,7 @@ public final class AttendanceApp {
         boolean hasEvent = events.getSelectedItem() != null;
         refresh.setEnabled(!busy);
         manageEvents.setEnabled(!busy);
+        manageRecords.setEnabled(!demo && !busy);
         events.setEnabled(!busy && hasEvent);
         members.setEnabled(!busy && hasEvent && members.getItemCount() > 0);
         checkIn.setEnabled(members.isEnabled() && members.getSelectedItem() != null);
