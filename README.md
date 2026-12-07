@@ -1,13 +1,13 @@
 # LASO Event Attendance
 
-Open this folder in VS Code with JDK 21. From its PowerShell terminal:
+Open this folder in VS Code with JDK 21. From its PowerShell terminal, compile and run the demo:
 
 ```powershell
-javac -encoding UTF-8 -d out Database.java LasoEvent.java EventEditor.java AttendanceApp.java
+javac --release 21 -encoding UTF-8 -d out Database.java LasoEvent.java EventEditor.java AttendanceApp.java
 java -cp out AttendanceApp --demo
 ```
 
-The demo includes three representative events with two attendees on one event and none on another. Choose an event to see its type, theme, schedule, expected attendance, and attendee list/count. Select a member and click **Check in**. Select the same member again to try the duplicate check. Demo check-ins reset when you reopen the app.
+The demo includes three representative events with two attendees on one event and none on another. The event selector shows each event's date in the dropdown and separately beside the selector. The selected event's type, theme, schedule, and expected attendance are displayed below it. Choose a member from the **Select a member…** selector and click **Check in**. The status reports whether the check-in succeeded or was a duplicate, followed by the attendee count (including zero). Select the same member again to try the duplicate check. Demo events, registrations, and check-ins exist only in memory and reset when you reopen the app.
 
 For a first-time attendee, select the event and click **Register & Check In**. Enter their TU student ID, name, email, and phone number. An existing student ID selects that member so you can use **Check in**. An email already used by another member can be corrected in the form.
 
