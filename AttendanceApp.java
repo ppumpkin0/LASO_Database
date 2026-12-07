@@ -1,4 +1,5 @@
 import java.awt.BorderLayout;
+import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
@@ -168,6 +169,7 @@ public final class AttendanceApp {
     private final JComboBox<Member> members = new JComboBox<>();
     private final DefaultListModel<String> attendeeNames = new DefaultListModel<>();
     private final JLabel status = new JLabel();
+    private final JLabel eventDateDetail = new JLabel("Not selected");
     private final JLabel eventTypeDetail = new JLabel();
     private final JLabel themeDetail = new JLabel();
     private final JLabel startTimeDetail = new JLabel();
@@ -190,11 +192,43 @@ public final class AttendanceApp {
 
         JLabel title = new JLabel("Event Attendance");
         title.setFont(title.getFont().deriveFont(Font.BOLD, 22f));
+        events.setRenderer(new DefaultListCellRenderer() {
+            @Override
+            public Component getListCellRendererComponent(JList<?> list, Object value, int index,
+                                                          boolean selected, boolean focus) {
+                JLabel renderer = (JLabel) super.getListCellRendererComponent(
+                        list, value, index, selected, focus);
+                if (value instanceof LasoEvent event) {
+                    renderer.setText(index < 0 ? event.name() : event.name() + "  |  " + event.date());
+                    renderer.setToolTipText(event.name() + " — " + event.date());
+                }
+                return renderer;
+            }
+        });
+        members.setRenderer(new DefaultListCellRenderer() {
+            @Override
+            public Component getListCellRendererComponent(JList<?> list, Object value, int index,
+                                                          boolean selected, boolean focus) {
+                JLabel renderer = (JLabel) super.getListCellRendererComponent(
+                        list, value, index, selected, focus);
+                if (value == null && index < 0) {
+                    renderer.setText("Select a member…");
+                }
+                return renderer;
+            }
+        });
+        events.setMaximumRowCount(12);
         JLabel eventLabel = new JLabel("Event");
         eventLabel.setLabelFor(events);
         JPanel controls = new JPanel(new BorderLayout(8, 0));
         controls.add(eventLabel, BorderLayout.WEST);
-        controls.add(events, BorderLayout.CENTER);
+        JPanel eventPicker = new JPanel(new BorderLayout(8, 0));
+        eventPicker.add(events, BorderLayout.CENTER);
+        JPanel eventDate = new JPanel(new BorderLayout(4, 0));
+        eventDate.add(new JLabel("Date:"), BorderLayout.WEST);
+        eventDate.add(eventDateDetail, BorderLayout.CENTER);
+        eventPicker.add(eventDate, BorderLayout.EAST);
+        controls.add(eventPicker, BorderLayout.CENTER);
         JPanel eventActions = new JPanel(new FlowLayout(FlowLayout.TRAILING, 6, 0));
         eventActions.add(refresh);
         eventActions.add(manageEvents);
@@ -208,9 +242,23 @@ public final class AttendanceApp {
         actions.add(checkIn);
         actions.add(register);
         checkInControls.add(actions, BorderLayout.EAST);
+        JPanel details = new JPanel(new GridLayout(0, 4, 8, 4));
+        details.setBorder(BorderFactory.createTitledBorder("Selected event details"));
+        if (demo) {
+            addDetail(details, "Event type", eventTypeDetail);
+            addDetail(details, "Theme", themeDetail);
+            addDetail(details, "Start", startTimeDetail);
+            addDetail(details, "End", endTimeDetail);
+            addDetail(details, "Expected attendance", expectedAttendanceDetail);
+        }
+        JPanel eventSelection = new JPanel(new BorderLayout(0, 8));
+        eventSelection.add(controls, BorderLayout.NORTH);
+        if (demo) {
+            eventSelection.add(details, BorderLayout.CENTER);
+        }
         JPanel header = new JPanel(new BorderLayout(0, 12));
         header.add(title, BorderLayout.NORTH);
-        header.add(controls, BorderLayout.CENTER);
+        header.add(eventSelection, BorderLayout.CENTER);
         header.add(checkInControls, BorderLayout.SOUTH);
         content.add(header, BorderLayout.NORTH);
 
@@ -218,19 +266,7 @@ public final class AttendanceApp {
         attendeeList.getAccessibleContext().setAccessibleName("Attendees");
         JScrollPane attendeePane = new JScrollPane(attendeeList);
         attendeePane.setBorder(BorderFactory.createTitledBorder("Attendees"));
-        JPanel eventArea = new JPanel(new BorderLayout(0, 10));
-        if (demo) {
-            JPanel details = new JPanel(new GridLayout(0, 4, 8, 4));
-            details.setBorder(BorderFactory.createTitledBorder("Selected event details"));
-            addDetail(details, "Event type", eventTypeDetail);
-            addDetail(details, "Theme", themeDetail);
-            addDetail(details, "Start", startTimeDetail);
-            addDetail(details, "End", endTimeDetail);
-            addDetail(details, "Expected attendance", expectedAttendanceDetail);
-            eventArea.add(details, BorderLayout.NORTH);
-        }
-        eventArea.add(attendeePane, BorderLayout.CENTER);
-        content.add(eventArea, BorderLayout.CENTER);
+        content.add(attendeePane, BorderLayout.CENTER);
 
         JPanel footer = new JPanel(new FlowLayout(FlowLayout.LEADING, 0, 0));
         footer.add(status);
@@ -253,8 +289,8 @@ public final class AttendanceApp {
         });
 
         frame.setContentPane(content);
-        frame.setMinimumSize(new Dimension(460, 280));
-        frame.setSize(670, 420);
+        frame.setMinimumSize(new Dimension(760, 360));
+        frame.setSize(1100, 500);
         frame.setLocationRelativeTo(null);
         loadEvents();
         frame.setVisible(true);
@@ -281,6 +317,7 @@ public final class AttendanceApp {
                     var model = new DefaultComboBoxModel<>(available.toArray(LasoEvent[]::new));
                     model.setSelectedItem(selected);
                     events.setModel(model);
+                    updateEventDetails(selected);
                     var memberModel = new DefaultComboBoxModel<>(directory.members().toArray(Member[]::new));
                     memberModel.setSelectedItem(null);
                     members.setModel(memberModel);
@@ -320,6 +357,7 @@ public final class AttendanceApp {
         var model = new DefaultComboBoxModel<>(available.toArray(LasoEvent[]::new));
         model.setSelectedItem(saved);
         events.setModel(model);
+        updateEventDetails(saved);
         updateControls();
         loadAttendees("Event saved.");
     }
@@ -330,6 +368,7 @@ public final class AttendanceApp {
     }
 
     private void updateEventDetails(LasoEvent event) {
+        eventDateDetail.setText(event == null ? "Not selected" : event.date().toString());
         eventTypeDetail.setText(event == null || event.eventType().isBlank() ? "Not specified" : event.eventType());
         themeDetail.setText(event == null || event.theme().isBlank() ? "Not specified" : event.theme());
         startTimeDetail.setText(event == null || event.startTime() == null ? "Not specified" : event.startTime().toString());
@@ -354,7 +393,8 @@ public final class AttendanceApp {
 
             @Override protected void done() {
                 try {
-                    String notice = get() ? member.name() + " checked in." : member.name() + " is already checked in.";
+                    String notice = get() ? "Checked in successfully: " + member.name() + "."
+                            : "Already checked in: " + member.name() + ".";
                     members.setSelectedItem(null);
                     loadAttendees(notice);
                 } catch (ExecutionException exception) {
@@ -495,10 +535,10 @@ public final class AttendanceApp {
                         updateRegisteredMember(new Member(form.studentId(), result.memberName()), existing);
                         dispose();
                         if (existing) {
-                            loadAttendees("Student ID already registered. Use Check in for this member.");
+                            loadAttendees("This student ID is already registered. Select the member and choose Check in.");
                             checkIn.requestFocusInWindow();
                         } else {
-                            loadAttendees(result.memberName() + " registered and checked in.");
+                            loadAttendees("Registration successful: " + result.memberName() + " is checked in.");
                         }
                     } catch (ExecutionException exception) {
                         System.err.println(exception.getCause());
@@ -548,8 +588,7 @@ public final class AttendanceApp {
                 try {
                     List<String> names = get();
                     attendeeNames.addAll(names);
-                    String count = names.isEmpty() ? "0 attendees recorded" :
-                            names.size() == 1 ? "1 attendee" : names.size() + " attendees";
+                    String count = "Attendees: " + names.size();
                     status.setText(notice.isEmpty() ? count : notice + " " + count);
                 } catch (ExecutionException exception) {
                     String error = "Could not load attendees. Click Refresh to try again.";
